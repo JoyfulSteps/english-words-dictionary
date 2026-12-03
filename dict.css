@@ -51,6 +51,13 @@ button:hover { background: var(--tint); }
 .w { font-size: 1.1em; font-weight: 700; }
 .ipa { color: var(--soft); font-size: .88em; }
 .pos { color: var(--soft); font-size: .88em; }
+/* F-243: how common the word is · word parts */
+.fz { font: 10.5px/1.3 system-ui, sans-serif; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--soft); vertical-align: 1px; white-space: nowrap; }
+.fz-c { border-color: var(--accent); color: var(--accent); }
+.fz-r { border-style: dashed; }
+.mp { font-size: .9em; margin: 1px 0; }
+.mp b { font-weight: 600; }
+.mp i { font-style: normal; color: var(--soft); }
 .def { margin-left: 2px; }
 .ex { font-style: italic; color: var(--soft); padding-left: 10px; }
 .fam, .xr { font-size: .9em; padding-left: 10px; color: var(--fg); margin-top: 1px; }

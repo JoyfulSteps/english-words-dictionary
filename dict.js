@@ -55,10 +55,20 @@
   };
   const viHtml = (e, i) => (e.vi ? `<div class="vi" data-vi="${i}"${showAllVi || openVi.has(i) ? "" : " hidden"}>${esc(e.vi)}</div>` : "");
 
+  // F-243: how common the word is (wordfreq zipf: common ≥ 4, mid 3–4, rare < 3) and the reviewed word parts.
+  const BAND = { c: "common", m: "mid", r: "rare" };
+  // "common" is most cards, so only mid and rare get a label here (no label = common).
+  const band = (e) => (e.z && e.z !== "c" ? ` <span class="fz fz-${e.z}" title="How common the word is in English (no label = common)">${BAND[e.z]}</span>` : "");
+  const partsHtml = (e) => (e.m ? `<div class="mp" title="Word parts">${e.m.map(([t, g]) => {
+    const j = /^-|-$/.test(t) ? undefined : byWord.get(t.toLowerCase());
+    const w = j !== undefined && entries[j] !== e ? `<a href="#w${j}" data-a="go" data-i="${j}">${esc(t)}</a>` : `<b>${esc(t)}</b>`;
+    return w + (g ? ` <i>(${esc(g)})</i>` : "");
+  }).join(" + ")}</div>` : "");
+
   function cardHtml(i, extra = "", hl = null) {
     const e = entries[i];
     if (e.own === false) return familyAsCard(i, extra, hl);
-    let s = `<article class="e" id="w${i}" data-card="${i}">${tools(i)}<span class="w">${esc(e.w)}</span> ${ipa(e, hl)} <i class="pos">${esc(e.p)}</i> <span class="def">${esc(e.def)}</span>${viHtml(e, i)}`;
+    let s = `<article class="e" id="w${i}" data-card="${i}">${tools(i)}<span class="w">${esc(e.w)}</span> ${ipa(e, hl)} <i class="pos">${esc(e.p)}</i>${band(e)} <span class="def">${esc(e.def)}</span>${viHtml(e, i)}${partsHtml(e)}`;
     if (e.x) s += `<div class="ex">${esc(e.x)}</div>`;
     for (const f of e.f) {
       const m = entries[f];
@@ -71,7 +81,7 @@
   }
   function familyAsCard(i, extra, hl) {
     const e = entries[i];
-    return `<article class="e" data-card="${i}">${tools(i)}<span class="w">${esc(e.w)}</span>${e.b ? ' <span class="bang">!</span>' : ""} ${ipa(e, hl)} <i class="pos">${esc(e.p)}</i> <span class="def">${esc(e.def)}</span>${viHtml(e, i)}${extra}</article>`;
+    return `<article class="e" data-card="${i}">${tools(i)}<span class="w">${esc(e.w)}</span>${e.b ? ' <span class="bang">!</span>' : ""} ${ipa(e, hl)} <i class="pos">${esc(e.p)}</i>${band(e)} <span class="def">${esc(e.def)}</span>${viHtml(e, i)}${extra}</article>`;
   }
 
   // ---------- book view: one section per printed page, filled when near the viewport ----------
