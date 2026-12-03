@@ -58,6 +58,9 @@ button:hover { background: var(--tint); }
 .mp { font-size: .9em; margin: 1px 0; }
 .mp b { font-weight: 600; }
 .mp i { font-style: normal; color: var(--soft); }
+.mn { font-size: .9em; margin: 1px 0; }
+.mn b { font-weight: 600; letter-spacing: .03em; }
+.mn i { font-style: normal; color: var(--soft); }
 .def { margin-left: 2px; }
 .ex { font-style: italic; color: var(--soft); padding-left: 10px; }
 .fam, .xr { font-size: .9em; padding-left: 10px; color: var(--fg); margin-top: 1px; }

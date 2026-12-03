@@ -65,10 +65,14 @@
     return w + (g ? ` <i>(${esc(g)})</i>` : "");
   }).join(" + ")}</div>` : "");
 
+  // F-244: memory hook built from letters you can see in the word ("SUM sum họp · MIT mít → 🏔️ … ĐỈNH NÚI").
+  // It gives the meaning away, so it opens and closes with the Vietnamese meaning (same data-vi).
+  const hookHtml = (e, i) => (e.h ? `<div class="mn" data-vi="${i}" title="Memory hook"${showAllVi || openVi.has(i) ? "" : " hidden"}>${e.h.map(([c, g]) => `<b>${esc(c)}</b> <i>${esc(g)}</i>`).join(" · ")} → ${esc(e.ht)}</div>` : "");
+
   function cardHtml(i, extra = "", hl = null) {
     const e = entries[i];
     if (e.own === false) return familyAsCard(i, extra, hl);
-    let s = `<article class="e" id="w${i}" data-card="${i}">${tools(i)}<span class="w">${esc(e.w)}</span> ${ipa(e, hl)} <i class="pos">${esc(e.p)}</i>${band(e)} <span class="def">${esc(e.def)}</span>${viHtml(e, i)}${partsHtml(e)}`;
+    let s = `<article class="e" id="w${i}" data-card="${i}">${tools(i)}<span class="w">${esc(e.w)}</span> ${ipa(e, hl)} <i class="pos">${esc(e.p)}</i>${band(e)} <span class="def">${esc(e.def)}</span>${viHtml(e, i)}${hookHtml(e, i)}${partsHtml(e)}`;
     if (e.x) s += `<div class="ex">${esc(e.x)}</div>`;
     for (const f of e.f) {
       const m = entries[f];
