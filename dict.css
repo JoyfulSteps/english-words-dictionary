@@ -66,6 +66,13 @@ button:hover { background: var(--tint); }
 .fam, .xr { font-size: .9em; padding-left: 10px; color: var(--fg); margin-top: 1px; }
 .xr a { color: var(--accent); text-decoration: none; white-space: nowrap; }
 .xr .u { font-size: .85em; color: var(--soft); }
+.cf { font-size: .88em; padding-left: 10px; color: #b42318; margin-top: 2px; }
+@media (prefers-color-scheme: dark) { .cf { color: #fda29b; } }
+.cf a { color: inherit; font-weight: 600; text-decoration: underline dotted; white-space: nowrap; }
+.cf .u { font-size: .85em; color: var(--soft); font-weight: 400; }
+.cf i { font-style: normal; color: var(--soft); }
+.xr.cf { color: #9a3412; }
+@media (prefers-color-scheme: dark) { .xr.cf { color: #fdba74; } }
 .bang { display: inline-block; border: 1px solid currentColor; border-radius: 2px; font-weight: 800; font-size: .8em; line-height: 1.1; padding: 0 3px; }
 .vi { color: var(--accent); padding-left: 10px; }
 .fam .vi { display: inline; padding-left: 4px; }

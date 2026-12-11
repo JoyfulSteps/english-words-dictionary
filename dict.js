@@ -76,16 +76,20 @@
     if (e.x) s += `<div class="ex">${esc(e.x)}</div>`;
     for (const f of e.f) {
       const m = entries[f];
-      s += `<div class="fam" data-card="${f}">${tools(f)}+ <b>${esc(m.w)}</b>${m.b ? ' <span class="bang" title="Meaning differs from the headword">!</span>' : ""} ${ipa(m)} <i class="pos">${esc(m.p)}</i> ${esc(m.def)}${viHtml(m, f)}</div>`;
+      s += `<div class="fam" data-card="${f}">${tools(f)}+ <b>${esc(m.w)}</b>${m.b ? ' <span class="bang" title="Meaning differs from the headword">!</span>' : ""} ${ipa(m)} <i class="pos">${esc(m.p)}</i> ${esc(m.def)}${viHtml(m, f)}${m.cf && m.cf.length ? `<div class="xr cf" title="Easily confused with">≠ ${m.cf.map(([j, note]) => `<a href="#w${j}" data-a="go" data-i="${j}">${esc(entries[j].w)} <span class="u">${entries[j].u}</span></a>${note ? ` <span class="u">(${esc(note)})</span>` : ""}`).join(" · ")}</div>` : ""}</div>`;
     }
     if (e.r.length) {
       s += `<div class="xr">↔ ${e.r.map((j) => `<a href="#w${j}" data-a="go" data-i="${j}">${esc(entries[j].w)} <span class="u">${entries[j].u}</span></a>`).join(" · ")}</div>`;
+    }
+    if (e.cf && e.cf.length) {
+      s += `<div class="xr cf" title="Easily confused with">≠ ${e.cf.map(([j, note]) => `<a href="#w${j}" data-a="go" data-i="${j}">${esc(entries[j].w)} <span class="u">${entries[j].u}</span></a>${note ? ` <span class="u">(${esc(note)})</span>` : ""}`).join(" · ")}</div>`;
     }
     return s + extra + "</article>";
   }
   function familyAsCard(i, extra, hl) {
     const e = entries[i];
-    return `<article class="e" data-card="${i}">${tools(i)}<span class="w">${esc(e.w)}</span>${e.b ? ' <span class="bang">!</span>' : ""} ${ipa(e, hl)} <i class="pos">${esc(e.p)}</i>${band(e)} <span class="def">${esc(e.def)}</span>${viHtml(e, i)}${extra}</article>`;
+    const cf = e.cf && e.cf.length ? `<div class="xr cf" title="Easily confused with">≠ ${e.cf.map(([j, note]) => `<a href="#w${j}" data-a="go" data-i="${j}">${esc(entries[j].w)} <span class="u">${entries[j].u}</span></a>${note ? ` <span class="u">(${esc(note)})</span>` : ""}`).join(" · ")}</div>` : "";
+    return `<article class="e" data-card="${i}">${tools(i)}<span class="w">${esc(e.w)}</span>${e.b ? ' <span class="bang">!</span>' : ""} ${ipa(e, hl)} <i class="pos">${esc(e.p)}</i>${band(e)} <span class="def">${esc(e.def)}</span>${viHtml(e, i)}${cf}${extra}</article>`;
   }
 
   // ---------- book view: one section per printed page, filled when near the viewport ----------
