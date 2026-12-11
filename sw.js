@@ -1,5 +1,5 @@
-// Offline support (F-218). bcebe75f89 is filled in by tools/build_dictionary.py, so each build refreshes the app files.
-const BUILD = "bcebe75f89";
+// Offline support (F-218). fe912d1c58 is filled in by tools/build_dictionary.py, so each build refreshes the app files.
+const BUILD = "fe912d1c58";
 const APP_CACHE = "dict-app-" + BUILD;
 const AUDIO_CACHE = "dict-audio-v1";
 const APP_FILES = ["./", "index.html", "dict.css", "dict.js", "search.js", "search-worker.js", "data.js", "story-find.js", "story-data.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
