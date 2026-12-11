@@ -4,8 +4,57 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>English Words Dictionary</title>
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#16181a" media="(prefers-color-scheme: dark)">
+<!-- theme:start -->
+<meta name="theme-color" content="#ffffff" data-light="#ffffff" data-dark="#16181a">
+<script>
+// Light / dark choice, saved on this device. "auto" follows the phone or computer.
+// Buttons: data-theme-set="auto|light|dark" picks one; data-theme-cycle steps through the three.
+(function () {
+  var KEY = "dict.theme", TITLE = "Theme", NAME = {"auto": "Auto", "light": "Light", "dark": "Dark"}, NEXT = { auto: "light", light: "dark", dark: "auto" };
+  var root = document.documentElement, mq = matchMedia("(prefers-color-scheme: dark)");
+  var ICON = {
+    auto: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
+    light: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/>',
+    dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>'
+  };
+  function get() {
+    try { var v = localStorage.getItem(KEY); return v === "light" || v === "dark" ? v : "auto"; } catch (e) { return "auto"; }
+  }
+  function apply() {
+    var t = get(), now = t === "auto" ? (mq.matches ? "dark" : "light") : t;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    root.setAttribute("data-theme", now);
+    root.style.colorScheme = now;
+    if (meta) meta.content = meta.getAttribute("data-" + now);
+    document.querySelectorAll("[data-theme-set]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-set") === t));
+    });
+    document.querySelectorAll("[data-theme-cycle]").forEach(function (b) {
+      var label = TITLE + ": " + NAME[t], text = { name: NAME[t], full: label }[b.getAttribute("data-theme-cycle")];
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:1.2em;height:1.2em;vertical-align:-.25em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">' + ICON[t] + "</svg>" + (text ? " <span>" + text + "</span>" : "");
+      b.title = label;
+      b.setAttribute("aria-label", label);
+    });
+    dispatchEvent(new Event("themechange"));
+  }
+  function set(t) {
+    try { localStorage.setItem(KEY, t); } catch (e) { /* private mode: lasts until the page closes */ }
+    apply();
+  }
+  window.Theme = { get: get, set: set, refresh: apply, label: function () { return TITLE + ": " + NAME[get()]; } };
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest && ev.target.closest("[data-theme-set],[data-theme-cycle]");
+    if (!b) return;
+    set(b.getAttribute("data-theme-set") || NEXT[get()]);
+    dispatchEvent(new Event("themepick"));
+  });
+  mq.addEventListener("change", apply);
+  addEventListener("storage", function (ev) { if (ev.key === KEY) apply(); });
+  document.addEventListener("DOMContentLoaded", apply);
+  apply();
+})();
+</script>
+<!-- theme:end -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="dict.css">
@@ -51,6 +100,7 @@
 <dialog id="settings">
   <form method="dialog" class="dlg">
     <h2>Settings</h2>
+    <div class="row"><span class="grow">Theme</span><span class="seg" role="group" aria-label="Theme"><button type="button" data-theme-set="auto">Auto</button><button type="button" data-theme-set="light">Light</button><button type="button" data-theme-set="dark">Dark</button></span></div>
     <div class="row"><span class="grow">Text size</span><button id="sizeDown" type="button" aria-label="Smaller text">A−</button><button id="sizeUp" type="button" aria-label="Larger text">A+</button></div>
     <div class="row"><label class="grow"><input id="setVi" type="checkbox"> Show all Vietnamese meanings</label></div>
     <h3>Offline audio</h3>
