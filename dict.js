@@ -176,10 +176,42 @@
     }
     return null;
   }
-  function keepPlace() {
+  // The same place goes into this history entry, so Back after a link inside a card comes back here.
+  // On the search results the entry keeps the search, how many results were shown and the scroll.
+  function viewNow() {
     const p = placeNow();
-    if (p) { place = p; store.set("place", p); }
+    if (p) return { v: "book", place: p };
+    return results.hidden ? null : { v: "results", q: lastQuery, y: Math.round(scrollY), shown };
   }
+  function keepPlace() {
+    const d = viewNow();
+    if (!d) return;
+    if (d.place) { place = d.place; store.set("place", d.place); }
+    try { history.replaceState({ ...(history.state || {}), dict: d }, ""); } catch { /* too many calls: the next one */ }
+  }
+  // A link inside a card (↔ child, ≠ childlike, word parts) or a search result: a new history entry
+  function jumpTo(i) {
+    clearTimeout(placeTimer);
+    keepPlace();
+    try { history.pushState({ dict: { v: "book", jump: i } }, ""); } catch { /* no entry: still jump */ }
+    goToCard(i);
+  }
+  let pendingResults = null;   // results to put back after the search has run: { q, y, shown }
+  addEventListener("popstate", (ev) => {
+    const d = ev.state && ev.state.dict;
+    if (!d) return;   // #q= links are handled by hashchange
+    if (d.v === "results" && d.q) {
+      pendingResults = d;
+      qBox.value = d.q;
+      runSearch();
+    } else if (d.place) {
+      qBox.value = "";
+      lastQuery = "";
+      results.hidden = true;
+      book.hidden = false;
+      putBack(d.place);
+    } else if (d.jump !== undefined) goToCard(d.jump);
+  });
   function putBack(p) {
     if (!p || !sections.has(p.p)) return false;
     goToPage(p.p);
@@ -250,11 +282,13 @@
   let lastAnswered = 0;
   function showHits(hits) {
     lastHits = hits;
-    shown = 30;
+    const back = pendingResults && pendingResults.q === lastQuery ? pendingResults : null;   // Back to these results
+    pendingResults = null;
+    shown = back ? Math.max(30, back.shown || 30) : 30;
     renderResults();
     results.hidden = false;
     book.hidden = true;
-    window.scrollTo(0, 0);
+    window.scrollTo(0, back ? back.y || 0 : 0);
   }
   function showResults(html) {
     results.innerHTML = html;
@@ -608,7 +642,7 @@
       document.querySelectorAll(`[data-vi="${i}"]`).forEach((el) => { el.hidden = !on && !showAllVi; });
       document.querySelectorAll(`[data-a="vi"][data-i="${i}"]`).forEach((b) => b.classList.toggle("on", on || showAllVi));
     } else if (a === "more") toggleActions(t.closest("[data-card]"), i);
-    else if (a === "go") { ev.preventDefault(); goToCard(i); }
+    else if (a === "go") { ev.preventDefault(); jumpTo(i); }
     else if (a === "ext" || a === "ask") {
       if (a === "ask") navigator.clipboard?.writeText(aiPrompt(lastQuery)).catch(() => {});
       openExternal(ev, t);
@@ -709,7 +743,8 @@
     if (m) { $("build").dataset.b = m[1]; $("build").textContent = `Build ${m[1]}.`; }
   }).catch(() => {});
   showWhere();
-  if (!putBack(place)) goToPage(currentPage);
+  const startState = history.state && history.state.dict;   // a reload, or Back from another site into this entry
+  if (!putBack((startState && startState.place) || place)) goToPage(currentPage);
   if (location.protocol.startsWith("http") && window.Worker) {
     try {
       worker = new Worker("search-worker.js");
@@ -724,6 +759,11 @@
   }
   // #q=<words> opens a search (the story reader and the AI guides link here), also when the page is already open
   const searchFromHash = () => { if (location.hash.startsWith("#q=")) { qBox.value = decodeURIComponent(location.hash.slice(3)); runSearch(); } };
+  if (startState && startState.v === "results" && startState.q && !location.hash.startsWith("#q=")) {
+    pendingResults = startState;
+    qBox.value = startState.q;
+    runSearch();
+  }
   searchFromHash();
   addEventListener("hashchange", searchFromHash);
 })();
