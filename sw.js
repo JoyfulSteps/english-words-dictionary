@@ -5,7 +5,8 @@ const AUDIO_CACHE = "dict-audio-v1";
 const APP_FILES = ["./", "index.html", "dict.css", "dict.js", "search.js", "search-worker.js", "data.js", "story-find.js", "story-data.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (ev) => {
-  ev.waitUntil(caches.open(APP_CACHE).then((c) => c.addAll(APP_FILES)).then(() => self.skipWaiting()));
+  // cache: "reload" so a new build never stores an old file from the browser's HTTP cache
+  ev.waitUntil(caches.open(APP_CACHE).then((c) => c.addAll(APP_FILES.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (ev) => {
@@ -27,7 +28,8 @@ self.addEventListener("fetch", (ev) => {
     }));
     return;
   }
-  ev.respondWith(caches.match(ev.request, { ignoreSearch: true }).then((hit) => hit || fetch(ev.request)));
+  // Only this site's own cache: other pages on joyfulsteps.github.io keep their own (sometimes older) copies of shared files.
+  ev.respondWith(caches.open(APP_CACHE).then((c) => c.match(ev.request, { ignoreSearch: true })).then((hit) => hit || fetch(ev.request)));
 });
 
 // Chrome asks for audio with a Range header; a cached 200 must be cut down to a 206 or playback can fail.
