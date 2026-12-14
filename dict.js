@@ -607,7 +607,8 @@
     const e = entries[i];
     const div = document.createElement("div");
     div.className = "acts";
-    div.innerHTML = `<a href="${esc(cambridgeUrl(e.w))}" target="_blank" rel="noopener" data-a="ext" data-win="dict_cam">Cambridge</a>` +
+    div.innerHTML = (e.ph ? `<a href="https://joyfulsteps.github.io/english-phrases/dict/#p=${encodeURIComponent(e.ph)}" target="_blank" rel="noopener" data-a="ext" data-win="dict_phrases" title="Other ways to say it and what it goes with">Phrases</a>` : "") +
+      `<a href="${esc(cambridgeUrl(e.w))}" target="_blank" rel="noopener" data-a="ext" data-win="dict_cam">Cambridge</a>` +
       `<a href="${esc(clipartUrl(e.w))}" target="_blank" rel="noopener" data-a="ext" data-win="dict_img">Clipart</a>` +
       `<button type="button" data-a="aicopy" data-i="${i}">Copy for AI</button>` +
       `<button type="button" data-a="report" data-i="${i}">Report</button>` +
