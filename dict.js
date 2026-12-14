@@ -159,6 +159,39 @@
   sections.forEach((s) => { nearView.observe(s); atView.observe(s); });
   function showWhere() { $("where").textContent = `${unitsOn(currentPage)[0]} · p.${currentPage}`; }
 
+  // ---------- keep the place: the card at the top of the screen ----------
+  // The app opens on that card (not only on its page), and closing a search goes back to it.
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  const headBottom = () => $("bar").getBoundingClientRect().bottom;
+  let place = store.get("place", null);   // { p: page, i: card, w: word (to check the card is the same), off }
+  function placeNow() {
+    if (book.hidden) return null;
+    const top = headBottom();
+    for (const p of [currentPage - 1, currentPage, currentPage + 1]) {
+      if (!filled.has(p)) continue;
+      for (const el of sections.get(p).querySelectorAll("article.e[id]")) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom > top + 4) return { p, i: +el.dataset.card, w: entries[+el.dataset.card].w, off: Math.round(r.top - top) };
+      }
+    }
+    return null;
+  }
+  function keepPlace() {
+    const p = placeNow();
+    if (p) { place = p; store.set("place", p); }
+  }
+  function putBack(p) {
+    if (!p || !sections.has(p.p)) return false;
+    goToPage(p.p);
+    const el = $("w" + p.i);
+    if (el && entries[p.i] && entries[p.i].w === p.w) scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - headBottom() - (p.off || 0)));
+    return true;
+  }
+  let placeTimer = 0;
+  addEventListener("scroll", () => { clearTimeout(placeTimer); placeTimer = setTimeout(keepPlace, 250); }, { passive: true });
+  addEventListener("pagehide", keepPlace);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") keepPlace(); });
+
   function goToPage(p) {
     if (!sections.has(p)) return;
     [p - 1, p, p + 1].forEach((n) => sections.has(n) && fill(n));
@@ -198,7 +231,12 @@
   function runSearch() {
     const q = qBox.value.trim();
     lastQuery = q;
-    if (!q) { results.hidden = true; book.hidden = false; return; }
+    if (!q) {
+      results.hidden = true;
+      if (book.hidden) { book.hidden = false; putBack(place); }   // back to the card you were reading
+      return;
+    }
+    if (!book.hidden) { clearTimeout(placeTimer); keepPlace(); }
     const seq = ++searchSeq;
     if (worker) {
       worker.postMessage({ type: "search", seq, q, limit: 120 });
@@ -671,7 +709,7 @@
     if (m) { $("build").dataset.b = m[1]; $("build").textContent = `Build ${m[1]}.`; }
   }).catch(() => {});
   showWhere();
-  goToPage(currentPage);
+  if (!putBack(place)) goToPage(currentPage);
   if (location.protocol.startsWith("http") && window.Worker) {
     try {
       worker = new Worker("search-worker.js");
