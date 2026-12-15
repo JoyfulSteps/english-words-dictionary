@@ -34,6 +34,7 @@
   let textSize = store.get("size", 15);
   const openVi = new Set();
   let reports = store.get("reports", []);
+  let showLong = store.get("long", true);
   const personal = store.get("personal", []);
 
   function applySize() { document.documentElement.style.setProperty("--size", textSize + "px"); }
@@ -69,11 +70,21 @@
   // It gives the meaning away, so it opens and closes with the Vietnamese meaning (same data-vi).
   const hookHtml = (e, i) => (e.h ? `<div class="mn" data-vi="${i}" title="Memory hook"${showAllVi || openVi.has(i) ? "" : " hidden"}>${e.h.map(([c, g]) => `<b>${esc(c)}</b> <i>${esc(g)}</i>`).join(" · ")} → ${esc(e.ht)}</div>` : "");
 
+  // The long sentence (12-16 words), with the word in bold. It is read out by the browser's own voice (no file).
+  const longHtml = (e, i) => {
+    if (!e.xl) return "";
+    const f = e.xf || e.w;
+    const at = window.DictSearch.wordAt(e.xl, f);
+    const text = at < 0 ? esc(e.xl) : `${esc(e.xl.slice(0, at))}<b>${esc(e.xl.slice(at, at + f.length))}</b>${esc(e.xl.slice(at + f.length))}`;
+    return `<div class="xl"><button type="button" data-a="long" data-i="${i}" aria-label="Listen to the long sentence"><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg></button><span>${text}</span></div>`;
+  };
+
   function cardHtml(i, extra = "", hl = null) {
     const e = entries[i];
     if (e.own === false) return familyAsCard(i, extra, hl);
     let s = `<article class="e" id="w${i}" data-card="${i}">${tools(i)}<span class="w">${esc(e.w)}</span> ${ipa(e, hl)} <i class="pos">${esc(e.p)}</i>${band(e)} <span class="def">${esc(e.def)}</span>${viHtml(e, i)}${hookHtml(e, i)}${partsHtml(e)}`;
     if (e.x) s += `<div class="ex">${esc(e.x)}</div>`;
+    s += longHtml(e, i);
     for (const f of e.f) {
       const m = entries[f];
       s += `<div class="fam" data-card="${f}">${tools(f)}+ <b>${esc(m.w)}</b>${m.b ? ' <span class="bang" title="Meaning differs from the headword">!</span>' : ""} ${ipa(m)} <i class="pos">${esc(m.p)}</i> ${esc(m.def)}${viHtml(m, f)}${m.cf && m.cf.length ? `<div class="xr cf" title="Easily confused with">≠ ${m.cf.map(([j, note]) => `<a href="#w${j}" data-a="go" data-i="${j}">${esc(entries[j].w)} <span class="u">${entries[j].u}</span></a>${note ? ` <span class="u">(${esc(note)})</span>` : ""}`).join(" · ")}</div>` : ""}</div>`;
@@ -105,7 +116,7 @@
   if (!pageCards.has(currentPage)) currentPage = pageNums[0];
 
   const estimate = () => {
-    const perCard = (textSize * 1.36 * 4.1) + 12;
+    const perCard = (textSize * 1.36 * (showLong ? 6 : 4.1)) + 12;
     const cols = window.innerWidth >= 1100 ? 3 : window.innerWidth >= 760 ? 2 : 1;
     return perCard * 62 / cols;
   };
@@ -526,7 +537,7 @@
   player.addEventListener("ended", () => markPlaying(null));
   function speakDevice(word, btn) {
     if (!("speechSynthesis" in window)) { markPlaying(null); toast("Audio isn't available offline for this word"); return; }
-    speechSynthesis.cancel();
+    quiet();
     const u = new SpeechSynthesisUtterance(word);
     u.lang = "en-US";
     u.onend = () => markPlaying(null);
@@ -536,12 +547,65 @@
   function play(i, btn) {
     const e = entries[i];
     if (!e.s) { speakDevice(e.w, btn); return; }
+    quiet();
     markPlaying(btn);
     player.src = "audio/" + e.s + ".mp3";
     player.currentTime = 0;
     player.play().catch(() => speakDevice(e.w, btn));
     player.onerror = () => speakDevice(e.w, btn);
   }
+
+  // Long sentences: the browser reads them. In Edge on a computer the "Natural" voices come first; a phone uses its own voice.
+  const synth = window.speechSynthesis;
+  let saying = null;   // the sentence being read
+  let voiceName = store.get("voice", null);
+  let rate = store.get("rate", 1);
+  function quiet() { saying = null; if (synth) synth.cancel(); }
+  const voices = () => {
+    const lang = (v) => String(v.lang || "").replace("_", "-").toLowerCase();
+    const score = (v) => (/natural/i.test(v.name) ? 0 : 10) + (lang(v) === "en-us" ? 0 : lang(v) === "en-gb" ? 1 : 2);
+    return (synth ? synth.getVoices() : []).filter((v) => /^en\b/.test(lang(v))).sort((a, b) => score(a) - score(b) || a.name.localeCompare(b.name));
+  };
+  const voiceLabel = (v) => `${v.name.replace(/^(Microsoft|Google|Apple)\s+/i, "").replace(/\s+-\s+English.*$/i, "").replace(/\s*Online\s*/i, " ").replace(/\s*\(Natural\)/i, "").trim()}${/natural/i.test(v.name) ? " · Natural" : ""} · ${String(v.lang).replace("_", "-").split("-")[1] || v.lang}`;
+  function sayLong(i, btn) {
+    if (saying && playingBtn === btn) { quiet(); markPlaying(null); return; }   // a second tap stops it
+    if (!synth) { toast("This browser can't read sentences"); return; }
+    player.pause();
+    quiet();
+    markPlaying(btn);
+    const me = {};
+    saying = me;
+    const list = voices();
+    const speak = (v, again) => {
+      const u = new SpeechSynthesisUtterance(entries[i].xl);
+      u.lang = v ? v.lang : "en-US";
+      if (v) u.voice = v;
+      u.rate = rate;
+      me.u = u;   // keep a reference, or Chrome may drop it before onend
+      const done = () => { if (saying === me) { saying = null; markPlaying(null); } };
+      u.onend = done;
+      u.onerror = (ev) => {
+        if (saying !== me || ev.error === "interrupted" || ev.error === "canceled") return;
+        const local = again ? null : list.find((x) => x.localService && x !== v);   // an online voice without a network: use one on this device
+        if (local) speak(local, true); else { done(); toast("Couldn't read this sentence"); }
+      };
+      synth.speak(u);
+    };
+    speak(list.find((v) => v.name === voiceName) || list[0] || null, false);
+  }
+  function fillVoices() {
+    const list = voices();
+    const now = list.find((v) => v.name === voiceName) || list[0];
+    $("voice").innerHTML = list.length ? list.map((v) => `<option value="${esc(v.name)}"${v === now ? " selected" : ""}>${esc(voiceLabel(v))}</option>`).join("") : "<option>This device's voice</option>";
+    $("voice").disabled = list.length < 2;
+  }
+  const showRate = () => { $("rate").value = rate; $("rateOut").textContent = rate.toFixed(1) + "×"; };
+  function setLong(on) { showLong = on; store.set("long", on); document.documentElement.toggleAttribute("data-nolong", !on); $("setLong").checked = on; }
+  $("setLong").addEventListener("change", (ev) => setLong(ev.target.checked));
+  $("voice").addEventListener("change", (ev) => { voiceName = ev.target.value; store.set("voice", voiceName); });
+  $("rate").addEventListener("input", (ev) => { rate = Math.round(ev.target.value * 10) / 10; store.set("rate", rate); showRate(); });
+  if (synth && synth.addEventListener) synth.addEventListener("voiceschanged", fillVoices);
+  addEventListener("pagehide", quiet);
 
   // ---------- reports ----------
   let reportCtx = {};
@@ -621,6 +685,7 @@
     const a = t.dataset.a;
     const i = t.dataset.i === undefined ? -1 : +t.dataset.i;
     if (a === "play") play(i, t);
+    else if (a === "long") sayLong(i, t);
     else if (a === "story") toggleStories(t.closest("[data-card]"), i);
     else if (a === "stall" || a === "aicopy" || a === "askst") {
       const p = t.closest(".st");
@@ -664,7 +729,7 @@
   // ---------- top bar and dialogs ----------
   $("viAll").addEventListener("click", () => setShowAll(!showAllVi));
   $("setVi").addEventListener("change", (ev) => setShowAll(ev.target.checked));
-  $("gear").addEventListener("click", () => { updateReportState(); refreshAudioState(); $("settings").showModal(); });
+  $("gear").addEventListener("click", () => { updateReportState(); refreshAudioState(); fillVoices(); showRate(); $("settings").showModal(); });
   $("sizeUp").addEventListener("click", () => { textSize = Math.min(22, textSize + 1); store.set("size", textSize); applySize(); });
   $("sizeDown").addEventListener("click", () => { textSize = Math.max(11, textSize - 1); store.set("size", textSize); applySize(); });
   $("where").addEventListener("click", () => { $("jumpPage").value = currentPage; $("jump").showModal(); });
@@ -737,6 +802,7 @@
 
   // ---------- start ----------
   applySize();
+  setLong(showLong);
   setShowAll(showAllVi);
   updateReportState();
   fetch("sw.js").then((r) => r.text()).then((t) => {

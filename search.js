@@ -316,5 +316,18 @@
     return { search, addPersonal, size: docs.length };
   }
 
-  root.DictSearch = { createIndex, nfc, flat, tokens, splitMeaning, editDistance, wordForms, stem, TIER, ipaCanon, ipaQuery, isIpaQuery };
+  // Where a whole word stands in a sentence (-1: nowhere): "car" is not found in "card", "car's" counts as its own form.
+  function wordAt(sentence, word) {
+    const low = sentence.toLowerCase();
+    const w = word.toLowerCase();
+    const part = /[a-z'’-]/i;
+    for (let at = low.indexOf(w); at >= 0; at = low.indexOf(w, at + 1)) {
+      const before = low[at - 1] || "";
+      const after = low.slice(at + w.length);
+      if (!part.test(before) && !/^([a-z-]|['’][a-z])/.test(after)) return at;
+    }
+    return -1;
+  }
+
+  root.DictSearch = { wordAt, createIndex, nfc, flat, tokens, splitMeaning, editDistance, wordForms, stem, TIER, ipaCanon, ipaQuery, isIpaQuery };
 })(globalThis);

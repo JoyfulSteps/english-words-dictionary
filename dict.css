@@ -63,6 +63,16 @@ button:hover { background: var(--tint); }
 .mn i { font-style: normal; color: var(--soft); }
 .def { margin-left: 2px; }
 .ex { font-style: italic; color: var(--soft); padding-left: 10px; }
+/* Long sentence, read out by the browser's voice */
+.xl { display: flex; gap: 2px; padding-left: 4px; margin-top: 1px; }
+.xl b { font-weight: 650; }
+.xl button { flex: none; border: 0; padding: 0; min-height: 0; width: 30px; height: 1.36em; min-height: 24px; display: grid; place-items: center; color: var(--soft); border-radius: 5px; }
+.xl button .ic { width: 15px; height: 15px; }
+.xl button.playing { color: var(--accent); background: var(--tint); }
+:root[data-nolong] .xl { display: none; }
+.dlg select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 7px; min-height: 34px; padding: 3px 6px; max-width: 62%; }
+.dlg input[type="range"] { flex: 1.4; min-width: 0; accent-color: var(--accent); }
+#rateOut { width: 2.6em; text-align: right; font-variant-numeric: tabular-nums; }
 .fam, .xr { font-size: .9em; padding-left: 10px; color: var(--fg); margin-top: 1px; }
 .xr a { color: var(--accent); text-decoration: none; white-space: nowrap; }
 .xr .u { font-size: .85em; color: var(--soft); }
